@@ -1,0 +1,245 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accelerated Flip Clock</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    height: 100vh;
+    width: 100vw;
+    background: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+}
+
+.clock {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.digit {
+    position: relative;
+    width: clamp(65px, 18vw, 96px);
+    height: clamp(130px, 35vw, 190px);
+    background: linear-gradient(
+        to bottom,
+        #242424,
+        #252525 49.5%,
+        #171717 50.5%,
+        #202020
+    );
+    border-radius: 6px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+.digit::after,
+.small-digit::after,
+.ampm::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    background: rgba(0,0,0,0.85);
+    transform: translateY(-50%);
+    z-index: 2;
+}
+
+.number {
+    color: #f7f7f7;
+    font-size: clamp(95px, 27vw, 145px);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -7px;
+    transform: scaleX(0.82);
+    font-family: Impact, "Arial Narrow", sans-serif;
+    user-select: none;
+}
+
+.side {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: clamp(58px, 13vw, 68px);
+    margin-left: 4px;
+}
+
+.ampm,
+.seconds {
+    width: 100%;
+    height: clamp(60px, 15vw, 65px);
+    position: relative;
+    border-radius: 5px;
+    overflow: hidden;
+    background: linear-gradient(to bottom, #242424, #171717);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ampm span {
+    color: white;
+    font-family: Impact, "Arial Narrow", sans-serif;
+    font-size: clamp(23px, 6vw, 30px);
+    font-weight: 900;
+    transform: scaleX(0.85);
+    z-index: 1;
+}
+
+.seconds {
+    gap: 5px;
+    background: transparent;
+    overflow: visible;
+}
+
+.small-digit {
+    position: relative;
+    flex: 1;
+    height: 100%;
+    border-radius: 5px;
+    overflow: hidden;
+    background: linear-gradient(to bottom, #242424, #171717);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.small-digit span {
+    color: #f5f5f5;
+    font-family: Impact, "Arial Narrow", sans-serif;
+    font-size: clamp(30px, 7vw, 40px);
+    font-weight: 900;
+    transform: scaleX(0.8);
+    z-index: 1;
+}
+</style>
+</head>
+
+<body>
+
+<div class="clock">
+
+    <div class="digit">
+        <span class="number" id="h1"></span>
+    </div>
+
+    <div class="digit">
+        <span class="number" id="h2"></span>
+    </div>
+
+    <div class="digit">
+        <span class="number" id="m1"></span>
+    </div>
+
+    <div class="digit">
+        <span class="number" id="m2"></span>
+    </div>
+
+    <div class="side">
+
+        <div class="ampm">
+            <span id="ampm">AM</span>
+        </div>
+
+        <div class="seconds">
+
+            <div class="small-digit">
+                <span id="s1">0</span>
+            </div>
+
+            <div class="small-digit">
+                <span id="s2">0</span>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+// SETTINGS
+const START_TIME = 1 * 3600 + 20 * 60; // 1:20 AM
+const END_TIME = 3 * 3600 + 12 * 60;   // 3:12 AM
+
+const REAL_DURATION = 15 * 60 * 1000;  // 15 minutes
+const CLOCK_DURATION = (END_TIME - START_TIME) * 1000;
+
+// START
+const startTimestamp = performance.now();
+
+function updateClock() {
+
+    const elapsed = performance.now() - startTimestamp;
+
+    // Calculate accelerated time
+    const progress = Math.min(elapsed / REAL_DURATION, 1);
+
+    const currentTime = START_TIME * 1000 +
+        progress * CLOCK_DURATION;
+
+    // Convert simulated time into hours, minutes and seconds
+    const totalSeconds = Math.floor(currentTime / 1000);
+
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    const hh = String(hours % 12 || 12).padStart(2, "0");
+    const mm = String(minutes).padStart(2, "0");
+    const ss = String(seconds).padStart(2, "0");
+
+    // Update display
+    document.getElementById("h1").textContent =
+        hours % 12 || 12 < 10 ? (hours % 12 || 12) < 10 ? "" : hh[0] : hh[0];
+
+    document.getElementById("h2").textContent = hh[1];
+
+    document.getElementById("m1").textContent = mm[0];
+    document.getElementById("m2").textContent = mm[1];
+
+    document.getElementById("s1").textContent = ss[0];
+    document.getElementById("s2").textContent = ss[1];
+
+    document.getElementById("ampm").textContent = "AM";
+
+    // Stop exactly at 3:12 AM
+    if (progress >= 1) {
+        document.getElementById("h1").textContent = "";
+        document.getElementById("h2").textContent = "3";
+        document.getElementById("m1").textContent = "1";
+        document.getElementById("m2").textContent = "2";
+        document.getElementById("s1").textContent = "0";
+        document.getElementById("s2").textContent = "0";
+
+        clearInterval(clockInterval);
+    }
+}
+
+// Update frequently for smooth accelerated seconds
+updateClock();
+
+const clockInterval = setInterval(updateClock, 50);
+
+</script>
+
+</body>
+</html>
